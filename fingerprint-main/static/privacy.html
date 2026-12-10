@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"><title>Privacy · Fingerprint</title></head>
+<body><nav></nav><main>
+<span class="tag">Privacy notice</span><h1>We measure <em>how</em> you type,<br>never <em>what</em>.</h1>
+<p class="lead">Fingerprint is a student research prototype from an Introduction to AI course. It is not a medical device and does not diagnose anything. This notice explains exactly what it stores and how you stay in control.</p>
+
+<div class="card prose"><h2 style="margin-top:0">What we store</h2>
+<ul>
+<li><b>Your account:</b> name, email, and a securely hashed password (we never see or store the password itself). Optionally, whether you have a Parkinson’s diagnosis, used only for group averages on the Community page.</li>
+<li><b>Typing timings:</b> for each key, when it went down and up, and whether it was a left-hand key, a right-hand key or the space bar. <b>We never record which key you pressed</b>, so your text cannot be rebuilt.</li>
+<li><b>Derived results:</b> the 14 typing features per 200-keystroke window and your screening result (typing + tapping).</li>
+<li><b>When you accepted this notice</b>, so we can show you agreed.</li>
+<li><b>Questions in Ask</b> (the help chat) go to our server to pick a topic and are not stored. Only if you switch on <b>smart answers</b> is your question, or your voice recording, also sent to Google Gemini to write a reply; under Google's terms for the free Gemini API it may be kept to improve Google's products and read by its reviewers, so do not include personal details.</li>
+<li><b>Finger-tapping results</b>: only how many times you pressed Q and P with each hand (encrypted), never anything you type.</li>
+<li><b>Stories you choose to share</b> on the Stories page. These are <b>public</b>: anyone can read them, shown with your first name or as “Anonymous” if you tick that box. Your email is never shown. You can delete a story at any time.</li>
+</ul>
+
+<h2>What we never store</h2>
+<ul>
+<li>The text you type, which keys you press, passwords you type elsewhere, or anything from other apps’ content.</li>
+<li>Your location. The “Find a doctor” page uses it only for that one search on OpenStreetMap’s public map data; the server keeps search results in memory for an hour so repeated searches are fast, and never writes your location to its database.</li>
+</ul>
+
+<h2>All-day monitoring (optional)</h2>
+<p>The background agent only runs if you install and start it yourself. It sends the same timings as the typing test, ignores keyboard shortcuts, can be paused at any time with <b>Ctrl+Alt+P</b> (for example before typing a password), never starts on its own, and writes nothing to your disk. You can disconnect it and delete its data from the Monitor page.</p>
+
+<h2>Why we use the data</h2>
+<p>Only to show you your own typing profile and result, to show anonymous group averages on the Community page (each person counts once; no names or emails are shown), and to evaluate how well the model works. We do not sell or share data, show ads, or use trackers. Fonts are loaded from Google Fonts, which can see your IP address when the page loads.</p>
+
+<h2>Your rights and controls</h2>
+<ul>
+<li><b>Download everything</b> we hold about you as a file, any time, from your <a href="/account" style="color:var(--ac)">Account</a> page.</li>
+<li><b>Delete your account and all your data</b> permanently from the same page. Deletion removes your profile, tests, monitoring windows, shared stories and agent connection immediately.</li>
+<li><b>Monitoring data only:</b> delete it separately from the Monitor page.</li>
+</ul>
+
+<h2>Security</h2>
+<p><b>Your health data is encrypted in the database</b> with AES-256-GCM: your diagnosis answer, your typing features and your tapping counts. The encryption key is kept separately from the database, so a copied database file is unreadable, and any tampering with a stored value is detected. Passwords are hashed with salted scrypt (we cannot read them), sessions use secure, HTTP-only cookies, connections to the hosted version use HTTPS, and sign-in attempts are rate-limited. As a student prototype, the hosted demo may be reset, which deletes its data.</p>
+
+<h2>Important</h2>
+<p>Your result is a research estimate from a model that has not yet been validated on this app’s users (see <a href="/performance" style="color:var(--ac)">Performance</a>). It cannot tell you whether you have Parkinson’s. If you are worried about symptoms, please <a href="/doctors" style="color:var(--ac)">see a doctor</a>. You must be 18 or older to create an account.</p>
+</div>
+</main>
+<script src="/static/common.js"></script><script>initNav();</script></body></html>

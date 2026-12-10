@@ -1,0 +1,99 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"><title>Find a doctor · Fingerprint</title>
+<style>
+.dlist{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:6px}
+.doc{display:flex;flex-direction:column;gap:8px}
+.doc .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.doc h3{margin:0;font-size:1.02rem;line-height:1.35}
+.doc .km{font:800 1.3rem var(--hd);color:var(--ac);white-space:nowrap;text-shadow:0 0 18px var(--glow)}
+.doc .km small{font:.62rem var(--mono);color:var(--mut);letter-spacing:.1em;display:block;text-align:right}
+.doc p{margin:0;color:var(--mut);font-size:.84rem;line-height:1.55}
+.doc .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.doc .acts a{font-size:.8rem;padding:9px 14px;border-radius:11px}
+.rank{font:700 .7rem var(--mono);color:var(--mut)}
+.signs{columns:2 260px;margin:4px 0 0;padding-left:18px;color:var(--mut);line-height:1.8;font-size:.9rem}
+#where{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#where input{flex:1 1 240px;width:auto}
+</style></head>
+<body><nav></nav><main>
+<span class="tag">Next step · real help</span>
+<h1>Talk to a<br><em>specialist</em> near you.</h1>
+<p class="lead">Typing patterns can only hint at a change; only a doctor can diagnose Parkinson’s. If you or someone close to you has noticed the signs below, a neurologist, ideally one who specialises in movement disorders, is the right person to see. This page finds neurology services, hospitals and clinics near you.</p>
+
+<div class="card"><h2>When it’s worth getting checked</h2>
+<ul class="signs"><li>Shaking (tremor) of a hand or finger at rest</li><li>Slower movements, or small steps when walking</li><li>Stiffness in the arms, legs or neck</li><li>Handwriting getting smaller</li><li>One arm swinging less when walking</li><li>Loss of smell</li><li>Acting out dreams while asleep</li><li>A softer voice or less facial expression</li></ul>
+<div class="note">This list is general information, not a diagnosis, and none of these signs alone means Parkinson’s. Your <b>Fingerprint score is not a reason on its own</b> to worry or to feel reassured: our models are research prototypes (see the Performance page). In an emergency, call your local emergency number (123 for an ambulance in Egypt).</div></div>
+
+<div class="card"><h2>Find doctors near you</h2>
+<div id="where"><button class="btn" id="geo">Use my location</button><span style="color:var(--mut)">or</span><input id="city" placeholder="Type a city or area, e.g. Nasr City, Cairo"><button class="btn g" id="go">Search</button></div>
+<div class="row"><span class="chip">Radius <select id="rad" style="width:auto;padding:2px 6px;border-radius:8px"><option value="5000">5 km</option><option value="10000" selected>10 km</option><option value="25000">25 km</option><option value="50000">50 km</option></select></span><span id="st" class="msg"></span></div>
+<div class="note">Privacy: your location is used only to search OpenStreetMap’s public map data for nearby places. The Fingerprint server passes the search on and keeps the results in memory for an hour so repeat searches are fast; it never saves your location to its database or your account.</div></div>
+
+<div id="res" style="display:none">
+<div class="pills" id="flt"><span class="pill on" data-f="all">All</span><span class="pill" data-f="3">Neurology</span><span class="pill" data-f="2">Hospitals</span><span class="pill" data-f="1">Clinics</span></div>
+<div class="dlist" id="list"></div>
+<div class="card" style="margin-top:20px"><h2>Not finding the right doctor?</h2>
+<p class="lead" style="margin-top:0">Community map data can be incomplete, especially for private clinics. These searches cover many more doctors:</p>
+<div class="row" id="gm"></div>
+<div class="note"><b>How the ranking works:</b> places tagged as neurology (or with “neuro” / “أعصاب” in their name) count as specialists and get the strongest boost, hospitals a smaller one, then distance decides. A specialist a little farther away is ranked above a general clinic next door. Always call before visiting to confirm a neurologist is available.</div>
+<p class="src">Place data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, via Overpass API and Nominatim.</p></div>
+</div>
+</main>
+<script src="/static/common.js"></script><script>
+const NOMINATIM="https://nominatim.openstreetmap.org/search";
+const NEURO=/neuro|أعصاب|اعصاب/i, KIND={3:"Neurology",2:"Hospital",1:"Clinic"}, WEIGHT={3:3,2:1.5,1:1};
+let ALL=[], FILTER="all", HERE=null;
+
+
+function km(a,b,c,d){const R=6371,t=x=>x*Math.PI/180,dl=t(c-a),dn=t(d-b);
+ const h=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+
+/* turn raw OpenStreetMap elements into ranked recommendations */
+function rank(elements,lat,lon){const seen=new Set(),out=[];
+ for(const e of elements){const t=e.tags||{},name=t.name||t["name:en"]||t["name:ar"];const y=e.lat??e.center?.lat,x=e.lon??e.center?.lon;
+  if(!name||y==null||x==null)continue;const key=name.toLowerCase()+"|"+y.toFixed(3)+x.toFixed(3);if(seen.has(key))continue;seen.add(key);
+  const sp=(t["healthcare:speciality"]||"")+" "+name+" "+(t["name:en"]||"")+" "+(t["name:ar"]||"");
+  const tier=NEURO.test(sp)?3:(t.amenity==="hospital"||t.healthcare==="hospital")?2:1;
+  const d=km(lat,lon,y,x);
+  out.push({name,tier,d,score:(d+1)/WEIGHT[tier],y,x,  /* +1 km so a few hundred metres never outweighs the right specialty */
+   addr:[t["addr:street"]&&((t["addr:housenumber"]?t["addr:housenumber"]+" ":"")+t["addr:street"]),t["addr:city"]||t["addr:suburb"]].filter(Boolean).join(", "),
+   phone:t.phone||t["contact:phone"]||"",web:t.website||t["contact:website"]||"",hours:t.opening_hours||""})}
+ return out.sort((a,b)=>a.score-b.score)}
+
+/* the Fingerprint server fetches OpenStreetMap data (tries backup map servers, caches for 1 hour) */
+async function overpass(lat,lon,r){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),90000);
+ try{const res=await fetch(`/api/places?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&r=${r}`,{signal:ctl.signal}),j=await res.json().catch(()=>({}));
+  if(res.ok)return j.elements||[];
+  /* server could not reach the map service (some free hosts block it): ask the map servers directly */
+  for(const m of (j.query&&j.mirrors)||[]){try{const d=await fetch(m,{method:"POST",body:new URLSearchParams({data:j.query}),signal:ctl.signal});
+   if(d.ok)return (await d.json()).elements||[]}catch(e){if(e.name==="AbortError")throw e}}
+  throw new Error(j.error||"The map search failed ("+res.status+"). Try again in a minute, or use the Google Maps buttons below.")}
+ catch(e){if(e.name==="AbortError")throw new Error("The map search took too long. Try a smaller radius, or use the Google Maps buttons below.");throw e}
+ finally{clearTimeout(t)}}
+
+async function search(lat,lon,label){HERE={lat,lon};const r=+$("#rad").value;$("#st").textContent="Searching near "+label+"…";gmaps(lat,lon);$("#res").style.display="";$("#list").innerHTML="";
+ try{let els=await overpass(lat,lon,r),list=rank(els,lat,lon);
+  if(list.filter(p=>p.tier>1).length<3&&r<50000){$("#st").textContent="Few results, widening the search…";els=await overpass(lat,lon,Math.min(r*3,50000));list=rank(els,lat,lon)}
+  ALL=list;$("#st").textContent=list.length?`${list.length} places found near ${label}. Best matches first.`:"No places found in the map data here. Use the Google Maps buttons below.";draw()}
+ catch(x){$("#st").textContent=x.message||"Search failed. Check your connection, or use the Google Maps buttons below."}}
+
+function draw(){const items=ALL.filter(p=>FILTER==="all"||String(p.tier)===FILTER).slice(0,24);
+ $("#list").innerHTML=items.length?items.map((p,i)=>`<div class="card doc"><div class="top"><div><span class="rank">#${i+1}</span> <span class="sev ${p.tier===3?"s3":p.tier===2?"s2":"s1"}">${KIND[p.tier]}</span><h3 style="margin-top:8px">${esc(p.name)}</h3></div><div class="km">${p.d<1?Math.round(p.d*1000)+" m":p.d.toFixed(1)+" km"}<small>AWAY</small></div></div>
+  ${p.addr?`<p>${esc(p.addr)}</p>`:""}${p.hours?`<p>Hours: ${esc(p.hours)}</p>`:""}
+  <div class="acts"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.y},${p.x}">Directions</a>${p.phone?`<a class="btn g" href="tel:${esc(p.phone.split(";")[0].replace(/\s/g,""))}">Call</a>`:""}${/^https?:\/\//i.test(p.web)?`<a class="btn g" target="_blank" rel="noopener" href="${esc(p.web)}">Website</a>`:""}</div></div>`).join("")
+ :`<div class="card"><p class="lead" style="margin:0">Nothing in this category nearby. Try “All”, a bigger radius, or the Google Maps buttons.</p></div>`;fx()}
+
+function gmaps(lat,lon){const at=lat!=null?`/@${lat},${lon},13z`:"";const q=[["Neurologist","neurologist"],["Movement disorder specialist","movement disorder specialist"],["دكتور مخ وأعصاب","دكتور مخ وأعصاب"]];
+ $("#gm").innerHTML=q.map(([t,s])=>`<a class="btn g" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent(s)}${at}">${esc(t)} on Google Maps</a>`).join("")}
+
+$("#geo").onclick=()=>{if(!navigator.geolocation){$("#st").textContent="Your browser can’t share location. Type a city instead.";return}
+ $("#st").textContent="Asking your browser for your location…";
+ navigator.geolocation.getCurrentPosition(p=>search(p.coords.latitude,p.coords.longitude,"your location"),
+  ()=>{$("#st").textContent="Location not shared. Type a city or area instead.";$("#city").focus()},{enableHighAccuracy:false,timeout:15000,maximumAge:600000})};
+async function byCity(){const q=$("#city").value.trim();if(!q){$("#city").focus();return}$("#st").textContent="Looking up “"+q+"”…";
+ try{const r=await fetch(`${NOMINATIM}?format=json&limit=1&q=${encodeURIComponent(q)}`,{headers:{"Accept-Language":"en"}});const j=await r.json();
+  if(!j.length){$("#st").textContent="Couldn’t find that place. Try adding the city, e.g. “Maadi, Cairo”.";return}
+  search(+j[0].lat,+j[0].lon,j[0].display_name.split(",").slice(0,2).join(","))}catch(x){$("#st").textContent="Place lookup failed. Check your connection and try again."}}
+$("#go").onclick=byCity;$("#city").addEventListener("keydown",e=>{if(e.key==="Enter")byCity()});
+$("#rad").onchange=()=>{if(HERE)search(HERE.lat,HERE.lon,"the same place")};
+$$("#flt .pill").forEach(p=>p.onclick=()=>{$$("#flt .pill").forEach(q=>q.classList.remove("on"));p.classList.add("on");FILTER=p.dataset.f;draw()});
+gmaps(null,null);initNav();
+</script></body></html>

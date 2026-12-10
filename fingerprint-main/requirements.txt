@@ -1,0 +1,9 @@
+flask>=3.0
+pandas
+numpy
+scikit-learn
+xgboost
+joblib
+cryptography>=42
+gunicorn>=22
+google-genai

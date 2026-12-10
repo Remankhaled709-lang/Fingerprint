@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login · Fingerprint</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"></head>
+<body><nav></nav><main><div class="card auth"><span class="tag">Welcome back</span><h2 style="margin-top:16px;font-size:2rem">Login</h2>
+<form id="f"><input id="e" type="email" placeholder="Email" required autocomplete="email"><input id="p" type="password" placeholder="Password" required autocomplete="current-password"><button class="btn">Login</button><div class="msg" id="m"></div></form>
+<p class="lead">No account yet? <a href="/register" style="color:var(--ac)">Register</a></p></div></main>
+<script src="/static/common.js"></script><script>
+initNav().then(u=>{if(u)location.href="/"});
+$("#f").onsubmit=async e=>{e.preventDefault();try{await api("/api/login",{email:$("#e").value,password:$("#p").value});location.href="/"}catch(x){$("#m").textContent=x.message}}
+</script></body></html>

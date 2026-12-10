@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"><title>Fingerprint · Keystroke Parkinson Screening</title></head>
+<body><nav></nav><main>
+<span class="tag">Keystroke dynamics · screening prototype 2030</span>
+<h1>Your typing rhythm<br>says <em>more than you think.</em></h1>
+<p class="lead">Type freely for a few minutes. Your key hold times and the gaps between keys go to our server, become the same 14 features used in the project, and are scored by our final model.</p>
+
+<div class="card" style="margin-top:26px"><h2>Live typing lab</h2>
+<div class="pbar"><i id="pb"></i></div>
+<div class="chips" style="margin-bottom:12px"><span class="chip">Duration <select id="dur" style="width:auto;padding:2px 6px;border-radius:8px"><option value="60">1 min</option><option value="180" selected>3 min</option></select></span><span class="chip" id="kc">0 keystrokes</span><span class="chip" id="tm">3:00</span></div>
+<div class="kpm"><b id="kpm">0</b><span>KEYS PER MINUTE</span></div>
+<textarea id="ta" placeholder="Press Start, then type anything: describe your day, a story, an email…" disabled style="margin-top:14px"></textarea>
+<div class="row"><button class="btn" id="go">Start test</button><button class="btn g" id="rs">Reset</button><span id="live"></span></div>
+<div class="note">Type in the box above. Only key timings and left/right/space are sent, never the text.</div></div>
+
+<div class="grid" id="out" style="display:none">
+ <div class="card"><div class="gauge" id="g"><div><span><strong id="pc">0%</strong><small id="gl">YOUR SCORE</small></span></div></div><p id="vd" style="text-align:center;font-weight:700;margin:20px 0 4px"></p><p id="meta" class="lead" style="text-align:center;font-size:.8rem;margin:0 auto"></p></div>
+ <div class="card"><h2>This test only</h2><div id="pm"></div>
+  <details class="others"><summary id="os">Show the other models (for comparison only)</summary><div id="po"></div>
+   <div class="note">We trained six models and kept one. These overfit: they score almost perfectly on the people they trained on and close to chance on new people, so they are not used for your score. <a href="/performance" style="color:var(--ac)">See the comparison</a>.</div></details>
+  <div class="note">The bar is the final model’s median probability of “Parkinson’s” across this test’s windows. One short test is not a result: your score on the left combines all your windows (tests and all-day Monitor) and appears only after 20 windows (about 4,000 keystrokes), the point where our per-person accuracy improves.</div></div>
+</div>
+<div class="card" id="fc" style="display:none"><h2>Your typing profile vs the training data</h2><div class="wrapx"><table id="ft"></table></div></div>
+<div class="card" id="hc" style="display:none"><h2>My previous tests</h2><p class="lead" id="pp" style="margin:0 0 10px"></p><div class="wrapx"><table id="ht"></table></div></div>
+<div class="card"><h2>Worried about symptoms?</h2><p class="lead" style="margin-top:0">Whatever your score says, if you’ve noticed a tremor, stiffness or slower movements, a neurologist can check properly. Only a doctor can diagnose Parkinson’s.</p><a class="btn" href="/doctors">Find a neurologist near you</a></div>
+</main>
+<script src="/static/common.js"></script><script>
+const LH=new Set("qwertasdfgzxcvb12345".split("")),RH=new Set("yuiophjklnm67890,.;'/-".split(""));
+const CM={Space:" ",Comma:",",Period:".",Semicolon:";",Quote:"'",Slash:"/",Minus:"-"};
+const codeCh=c=>c.startsWith("Key")?c[3].toLowerCase():c.startsWith("Digit")?c[5]:(CM[c]||"");
+const hand=k=>k===" "?"S":LH.has(k)?"L":RH.has(k)?"R":null;
+let ev=[],down={},running=false,t0=0,timer=null,REF=null,lastSecs=0;
+const ta=$("#ta");
+/* live typing speed: recorded keystrokes per minute since Start */
+function liveStats(){if(!running)return;$("#kpm").textContent=Math.round(ev.length/Math.max(1/60,(performance.now()-t0)/60000))}
+ta.addEventListener("keydown",e=>{if(!running||e.repeat)return;const ch=codeCh(e.code),h=hand(ch);if(h)down[e.code]={t:performance.now(),h}});
+ta.addEventListener("keyup",e=>{const d=down[e.code];if(!running||!d)return;delete down[e.code];const u=performance.now();
+ if(u-d.t<2000){ev.push({h:d.h,d:d.t,u});$("#kc").textContent=ev.length+" keystrokes";liveStats()}});
+const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+function reset(){clearInterval(timer);running=false;ev=[];down={};ta.value="";ta.disabled=true;$("#kc").textContent="0 keystrokes";$("#tm").textContent=fmt(+$("#dur").value);$("#go").textContent="Start test";$("#live").textContent="";$("#out").style.display="none";$("#fc").style.display="none";$("#pb").style.width="0";$("#kpm").textContent="0"}
+function start(){if(!ME){location.href="/login";return}reset();running=true;t0=performance.now();ta.disabled=false;ta.focus();$("#go").textContent="Finish now";$("#live").innerHTML='<span class="rec"></span>Recording';
+ const D=+$("#dur").value;timer=setInterval(()=>{const el=(performance.now()-t0)/1000,left=Math.max(0,D-Math.floor(el));$("#tm").textContent=fmt(left);$("#pb").style.width=Math.min(100,el/D*100)+"%";liveStats();if(!left)finish()},200)}
+async function finish(){clearInterval(timer);running=false;lastSecs=(performance.now()-t0)/1000;ta.disabled=true;$("#go").textContent="Start test";$("#live").textContent="Analysing on the server…";
+ try{const r=await api("/api/test",{events:ev,seconds:(performance.now()-t0)/1000});$("#live").textContent="";show(r);loadHist()}catch(x){$("#live").textContent=x.message}}
+/* typing speed: keys per minute (words per minute = keys / 5, the usual typing-test convention) */
+function speedLine(n){if(!lastSecs)return"";const kpm=Math.round(n/Math.max(1,lastSecs)*60);let best=kpm;
+ try{best=Math.max(kpm,+localStorage.getItem("fp_best_kpm")||0);localStorage.setItem("fp_best_kpm",best)}catch(e){}
+ return `<p class="speed"><b>${kpm}</b> keys/min <span>≈ ${Math.round(kpm/5)} words/min</span>${best>kpm?` · <span>your best ${best} keys/min</span>`:kpm>0?` · <span>new personal best</span>`:""}</p>`}
+function personText(P){return P.ready?`Based on all ${P.windows} of your windows (median, final model).`:`Not enough data yet: ${P.windows} of ${P.needed} windows (about ${(P.needed*200).toLocaleString()} keystrokes). Take more tests or turn on the all-day Monitor.`}
+function show(r){const P=r.person;$("#out").style.display="";$("#g").style.setProperty("--p",P.ready?Math.round(P.score*100):0);$("#pc").textContent=P.ready?pct(P.score):P.windows+"/"+P.needed;$("#gl").textContent=P.ready?"YOUR SCORE":"WINDOWS SO FAR";$("#vd").textContent=P.ready?verdict(P.score):"Not enough data yet";
+ $("#meta").textContent=personText(P);
+ const fin=Object.keys(r.models).find(k=>k.startsWith("Final model")),others=Object.fromEntries(Object.entries(r.models).filter(([k])=>k!==fin));
+ $("#pm").innerHTML=`<p class="lead" style="margin:0 0 8px">${r.n_keys} keystrokes · ${r.n_windows} window${r.n_windows>1?"s":""} of 200 · saved to your account</p>${speedLine(r.n_keys)}`+bars(fin?{[fin]:r.models[fin]}:{"Final model":r.ensemble});
+ $("#po").innerHTML=bars(others,"var(--mut)");$("#os").textContent=`Show the other ${Object.keys(others).length} models (for comparison only)`;$(".others").style.display=Object.keys(others).length?"":"none";
+ if(REF){$("#fc").style.display="";$("#ft").innerHTML="<tr><th>Feature</th><th>You</th><th>Control avg</th><th>Parkinson avg</th></tr>"+Object.keys(r.features).map(k=>{const f=x=>x.toFixed(k.startsWith("asym")?3:1);return `<tr><td>${k}</td><td><b>${f(r.features[k])}</b></td><td>${f(REF.control[k])}</td><td>${f(REF.parkinson[k])}</td></tr>`}).join("")}
+ fx();$("#out").scrollIntoView({behavior:"smooth"})}
+async function loadHist(){if(!ME)return;const h=await api("/api/history"),t=h.tests;$("#hc").style.display=t.length?"":"none";$("#pp").textContent=personText(h.person);
+ $("#ht").innerHTML="<tr><th>Date</th><th>This test</th><th>Windows</th><th>Keys</th></tr>"+t.map(x=>`<tr><td>${new Date(x.created*1000).toLocaleString()}</td><td>${pct(x.ensemble)}</td><td>${x.n_windows}</td><td>${x.n_keys}</td></tr>`).join("")}
+$("#go").onclick=()=>running?finish():start();$("#rs").onclick=reset;$("#dur").onchange=reset;
+initNav().then(()=>{reset();loadHist();if(!ME)$("#live").innerHTML='<a href="/login" style="color:var(--ac)">Log in</a> to run a test'});
+api("/api/metrics").then(m=>REF=m.feature_means);
+</script></body></html>

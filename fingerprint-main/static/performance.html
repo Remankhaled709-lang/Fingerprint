@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"><title>Performance · Fingerprint</title><style>.g4{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}</style></head>
+<body><nav></nav><main>
+<span class="tag">Performance</span>
+<h1>How well<br><em>it works.</em></h1>
+<p class="lead" id="lead"></p>
+
+<div class="grid g4" id="hd"></div>
+<div class="note" id="luck"></div>
+
+<h2 style="margin-top:34px">When the app gives a verdict</h2>
+<p class="lead" style="margin-top:0">Borderline results get “not sure” instead of a guess, so the clear answers are more reliable.</p>
+<div class="grid g4" id="zone"></div>
+
+<h2 style="margin-top:34px">Why both tests</h2>
+<div class="card" id="why"></div>
+
+<h2 style="margin-top:34px">Mistakes</h2>
+<div class="grid"><div class="card"><div class="cmx" id="cmx"></div></div><div class="card" id="cmt"></div></div>
+
+<h2 style="margin-top:34px">Over- or underfitting?</h2>
+<div class="grid"><div class="card" id="fit"></div><div class="card"><h3>Learning curve (AUC)</h3><svg id="lc" viewBox="0 0 340 230" width="100%"></svg><div class="chips"><span class="chip" style="border-color:#6fb3c4">train</span><span class="chip" style="border-color:#E09F3E">test (new people)</span><span class="chip">x = % of training people used</span></div></div></div>
+
+<div class="note bad" id="lim" style="margin-top:34px"></div>
+</main>
+<script src="/static/common.js"></script><script>
+const f3=x=>x.toFixed(3),f2=x=>x.toFixed(2);
+const tiles=(el,rows)=>{$(el).innerHTML=rows.map(([b,t])=>`<div class="card stat"><b>${b}</b><span>${t}</span></div>`).join("")};
+const bar=(label,v,on)=>`<div class="bar"><span>${esc(label)}</span><div class="trk"><i style="left:0;width:${Math.max(0,(v-.5)/.5*100)}%;background:${on?"var(--ac)":"var(--mut)"}"></i></div><span class="v">${f3(v)}</span></div>`;
+
+function show(D){
+ const both=D.inputs.both,m=both.mean,z=both.zone,P=D.perf,c=P.user,b=D.baseline,ds=D.dataset,cv=D.screening_model.cv;
+ $("#lead").innerHTML=`One model gives every result: a <b>logistic regression</b> on 14 typing features plus finger tapping. It was trained on <b>${ds.users}</b> clinic patients (${ds.users_parkinson} with Parkinson’s, ${ds.users_control} without) from the public neuroQWERTY study and tested with <b>nested cross-validation</b>, so every number here comes from people the model never saw.`;
+
+ tiles("#hd",[[f3(both.auc),`AUC · 95% CI ${f2(P.ci_user_auc[0])} to ${f2(P.ci_user_auc[1])}`],
+  [pct(m.accuracy),`accuracy · guessing scores ${pct(b.majority_accuracy_users)}`],
+  [pct(m.recall),"sensitivity · patients caught"],
+  [pct(m.specificity),"specificity · healthy people cleared"]]);
+ $("#luck").innerHTML=`<b>Not luck:</b> with the labels shuffled, the same pipeline scores AUC ${f2(P.perm_mean_auc)} (coin flip), against ${f2(both.auc)} with the real labels. Permutation test p = ${f2(P.perm_p_user_auc)} over ${P.n_permutations} shuffles. Averages over ${cv.repeats} repeats of 5-fold cross-validation.`;
+
+ tiles("#zone",[[pct(z.answered),"of people get a clear answer"],[pct(z.accuracy_when_answered),"of those answers are right"],
+  [pct(z.false_positive_rate),"false-positive rate"],[pct(z.false_negative_rate),"false-negative rate"]]);
+
+ const IN=D.inputs;
+ $("#why").innerHTML=bar("Typing alone",IN.typing.auc)+bar("Tapping alone",IN.tapping.auc)+bar("Typing + tapping",IN.both.auc,1)+
+  `<p class="note" style="margin:10px 0 0">AUC from 0.5 (chance) to 1.0 (perfect). Each test alone is moderate; together they catch what the other misses.</p>`;
+
+ $("#cmx").innerHTML=`<div class="h"></div><div class="h">Predicted no PD</div><div class="h">Predicted PD</div><div class="h">No PD</div><div class="tn"><b>${c.tn}</b>correct all-clear</div><div class="fp"><b>${c.fp}</b>false alarm</div><div class="h">PD</div><div class="fn"><b>${c.fn}</b>missed</div><div class="tp"><b>${c.tp}</b>caught</div>`;
+ $("#cmt").innerHTML=`<h3>All ${c.tp+c.fp+c.tn+c.fn} people, one typical run</h3><p class="lead" style="margin:0">${c.tp} patients caught and ${c.tn} healthy people cleared; ${c.fp} false alarms and ${c.fn} missed patients. When it says Parkinson’s it is right ${pct(c.precision)} of the time.</p>`;
+
+ const tr=P.train_auc,te=P.test_auc,gap=P.gap,L=P.learning_curve,rising=L.length>1&&L[L.length-1].test>L[L.length-2].test;
+ const verdict=te>=.85&&gap<.1?`<b>Good fit.</b> High on both and only ${f2(gap)} apart, so it is not memorising (overfitting) and not too simple (underfitting).${rising?" The test line is still climbing, so more people would likely push it higher.":""}`:
+  gap>=.1?`<b>Some overfitting:</b> a ${f2(gap)} gap between training and new people.`:`<b>Underfitting:</b> even the training people are not fitted well.`;
+ $("#fit").innerHTML=`<h3>Train vs new people</h3>`+bar("train AUC",tr)+bar("test AUC",te,1)+`<p class="lead">${verdict}</p>`;
+ const X=f=>25+(f-.3)/.7*295,Y=a=>205-(a-.4)/.6*195;
+ let sv=[.5,.6,.7,.8,.9,1].map(a=>`<line x1="25" x2="325" y1="${Y(a)}" y2="${Y(a)}" stroke="rgba(255,243,176,.08)"/><text x="0" y="${Y(a)+3}">${a}</text>`).join("")+L.map(p=>`<text x="${X(p.frac)-10}" y="224">${Math.round(p.frac*100)}%</text>`).join("");
+ for(const [k,col] of [["train","#6fb3c4"],["test","#E09F3E"]])sv+=`<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${L.map(p=>X(p.frac)+","+Math.max(10,Y(p[k]))).join(" ")}"/>`+L.map(p=>`<circle cx="${X(p.frac)}" cy="${Math.max(10,Y(p[k]))}" r="3.5" fill="${col}"/>`).join("");
+ $("#lc").innerHTML=sv;
+
+ $("#lim").innerHTML=`<b>Limits:</b> ${ds.users} people is a small group, they all typed on the same laptop in a clinic, and their tapping test used two buttons about 25 cm apart (this app uses the Q and P keys). The model has not yet been checked on this app’s own users. It is a screening aid, not a diagnosis.`}
+
+initNav().then(()=>api("/api/metrics")).then(show);
+</script></body></html>

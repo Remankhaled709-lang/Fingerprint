@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"><title>Tapping test · Fingerprint</title>
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:10px 0 4px}
+.step{border:1px solid var(--bd);border-radius:14px;padding:14px 16px;font-size:.9rem;line-height:1.6;color:var(--mut)}.step b{color:var(--tx,#fff)}
+.stage{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 4px}
+.keys{display:flex;gap:120px;margin:6px 0}
+.k{width:84px;height:84px;border-radius:16px;border:2px solid var(--bd);display:grid;place-items:center;font-family:Orbitron,sans-serif;font-size:2rem;transition:all .08s}
+.k.on{border-color:var(--ac);box-shadow:0 0 26px -4px var(--glow);transform:translateY(2px)}
+.big{font-family:Orbitron,sans-serif;font-size:3.4rem;line-height:1;color:var(--ac);text-shadow:0 0 24px var(--glow)}
+.lab{font-size:.75rem;letter-spacing:.14em;color:var(--mut)}
+.hands{display:flex;gap:28px;font-size:.9rem;color:var(--mut)}.hands b{color:var(--ac);font-family:Orbitron,sans-serif}
+.verdict{border-radius:16px;padding:18px 20px;margin-top:6px;border:1px solid var(--bd)}
+.verdict h3{margin:0 0 6px;font-size:1.3rem}.v-low{border-color:#4caf8a}.v-unsure{border-color:#d9a441}.v-high{border-color:#e0605e}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.facts div{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;font-size:.8rem;color:var(--mut)}.facts b{display:block;font-size:1.15rem;color:var(--ac);font-family:Orbitron,sans-serif}
+#tap:focus{outline:none}
+</style></head>
+<body><nav></nav><main>
+<span class="tag">Step 2 of 2 · 2 minutes</span><h1>Finger-tapping<br><em>test.</em></h1>
+<p class="lead">Your result always needs two steps: your typing (step 1, at least 20 windows) and this tapping test (step 2), the way neurologists test finger speed. Typing alone gives many false alarms; on clinic patients, adding tapping raised the AUC from <span id="a1">0.77</span> to <b id="a3">0.97</b> and cut false positives and false negatives together.</p>
+
+<div class="card">
+ <h2>How it works</h2>
+ <div class="steps">
+  <div class="step"><b>1. Right hand.</b> Use only your <b>index finger</b>. Press <b>Q</b>, then <b>P</b>, then Q, then P… as fast as you can for 60 seconds.</div>
+  <div class="step"><b>2. Left hand.</b> Same thing with your left index finger for another 60 seconds.</div>
+  <div class="step"><b>3. Result.</b> Your tapping speed is combined with your 14 typing features. Only press counts are stored (encrypted), never anything you type.</div>
+ </div>
+ <div id="out0" style="display:none"><p class="lead" style="margin:10px 0 0">Please <a href="/login" style="color:var(--ac)">log in</a> to take the test.</p></div>
+ <div id="tap" tabindex="0">
+  <div class="stage">
+   <div class="lab" id="who">RIGHT HAND · INDEX FINGER</div>
+   <div class="keys"><div class="k" id="kq">Q</div><div class="k" id="kp">P</div></div>
+   <div class="big" id="cnt">0</div><div class="lab">ALTERNATING PRESSES</div>
+   <div class="pbar" style="width:100%"><i id="pb"></i></div>
+   <div class="hands"><span>Right: <b id="hr">–</b></span><span>Left: <b id="hl">–</b></span><span id="tm">60 s</span></div>
+   <div class="row" style="justify-content:center"><button class="btn" id="go">Start right hand</button><button class="btn g" id="rs">Restart</button></div>
+   <div class="msg" id="m"></div>
+  </div>
+ </div>
+</div>
+
+<div class="card" id="res" style="display:none">
+ <h2>Your screening result</h2>
+ <div id="verdict"></div>
+ <div class="facts" id="facts"></div>
+ <p class="note" id="how"></p>
+</div>
+<p class="note">Research prototype, not a medical device. If you are worried about symptoms, <a href="/doctors" style="color:var(--ac)">find a neurologist near you</a>.</p>
+</main>
+<script src="/static/common.js"></script><script>
+const SECS=60;let hand=null,ev={right:[],left:[]},t0=0,timer=null,last=null,n=0,done={};
+const order=["right","left"];
+function setKey(k,on){const el=$(k==="q"?"#kq":"#kp");if(el)el.classList.toggle("on",on)}
+function reset(){clearInterval(timer);hand=null;ev={right:[],left:[]};done={};last=null;n=0;$("#cnt").textContent="0";$("#hr").textContent="–";$("#hl").textContent="–";
+ $("#pb").style.width="0";$("#tm").textContent=SECS+" s";$("#who").textContent="RIGHT HAND · INDEX FINGER";$("#go").textContent="Start right hand";$("#go").disabled=false;$("#m").textContent=""}
+function start(){if(!ME){location.href="/login";return}
+ hand=order.find(h=>!done[h]);if(!hand)return;ev[hand]=[];last=null;n=0;$("#cnt").textContent="0";
+ $("#who").textContent=(hand==="right"?"RIGHT":"LEFT")+" HAND · INDEX FINGER";$("#go").disabled=true;$("#tap").focus();
+ t0=performance.now();timer=setInterval(()=>{const el=(performance.now()-t0)/1000;$("#tm").textContent=Math.max(0,Math.ceil(SECS-el))+" s";
+  $("#pb").style.width=Math.min(100,el/SECS*100)+"%";if(el>=SECS)stopHand()},100)}
+function stopHand(){clearInterval(timer);done[hand]=n;$(hand==="right"?"#hr":"#hl").textContent=n;const next=order.find(h=>!done[h]);hand=null;
+ if(next){$("#who").textContent="NOW: LEFT HAND · INDEX FINGER";$("#go").textContent="Start left hand";$("#go").disabled=false}else submit()}
+document.addEventListener("keydown",e=>{const k=e.code==="KeyQ"?"q":e.code==="KeyP"?"p":null;if(!k||!hand)return;e.preventDefault();if(e.repeat)return;
+ setKey(k,true);ev[hand].push({k,t:Math.round(performance.now()-t0)});if(k!==last){n++;last=k;$("#cnt").textContent=n}});
+document.addEventListener("keyup",e=>{const k=e.code==="KeyQ"?"q":e.code==="KeyP"?"p":null;if(k)setKey(k,false)});
+async function submit(){$("#m").textContent="Saving…";$("#go").disabled=true;
+ try{const r=await api("/api/tapping",{hands:ev});$("#m").textContent=`Saved: ${r.score} presses on average.`;$("#go").textContent="Done";$("#tm").textContent="";showCombined(r.combined)}
+ catch(x){$("#m").textContent=x.message;$("#go").textContent="Try again";$("#go").disabled=false;done={}}}
+function showCombined(c){$("#res").style.display="";const cv=c.model.cv,cc=c.model.cv_compare;
+ if(cc)$("#a1").textContent=cc.typing_features_alone.toFixed(2);$("#a3").textContent=cv.auc.toFixed(2);
+ if(!c.ready){
+  $("#verdict").innerHTML=`<div class="verdict v-unsure"><h3>${esc(screenHead(c))}</h3><p class="lead" style="margin:0">Both steps are needed before you get a result.${c.steps.typing?"":` Take more typing tests on the <a href="/" style="color:var(--ac)">home page</a> or turn on the <a href="/monitor" style="color:var(--ac)">Monitor</a>.`}</p>${stepsHTML(c)}</div>`}
+ else{const v=c.result.verdict,[h,t]=SCREEN[v];
+  $("#verdict").innerHTML=`<div class="verdict v-${v}"><h3>${h}</h3><p class="lead" style="margin:0">${t}</p>${v!=="low"?'<p style="margin:10px 0 0"><a class="btn" href="/doctors">Find a neurologist</a></p>':""}</div>`}
+ $("#facts").innerHTML=`<div><b>${c.typing.ready?c.typing.windows:c.typing.windows+"/"+c.typing.needed}</b>typing windows${c.typing.ready?"":" needed"}</div>`+
+  `<div><b>${c.tapping?Math.round(c.tapping.score):"–"}</b>tapping presses (avg of hands)</div>`+
+  (c.ready?`<div><b>${pctx(c.result.probability)}</b>screening score</div>`:"")+
+  `<div><b>${pct(c.model.unsure_low)}–${pct(c.model.unsure_high)}</b>"not sure" zone</div>`;
+ $("#how").innerHTML=`How reliable is this? The model (logistic regression on the 14 typing features + tapping) was fitted on ${cv.people} clinic patients from the public neuroQWERTY study, who did the same kind of typing and tapping. In nested cross-validation (always tested on people it had not seen) its AUC was <b>${cv.auc.toFixed(2)}</b>${cc?` (typing alone ${cc.typing_features_alone.toFixed(2)}, tapping alone ${cc.tapping_alone.toFixed(2)})`:""}. It gave an answer for ${pct(cv.answered)} of people; for those, false positives were ${pct(cv.false_positive_rate)}, false negatives ${pct(cv.false_negative_rate)} and accuracy ${pct(cv.accuracy_when_answered)}. It has not been validated on this app's users: your keyboard and home typing differ from that clinic setup.`}
+$("#go").onclick=start;$("#rs").onclick=reset;
+initNav().then(async()=>{if(!ME){$("#out0").style.display="";$("#go").textContent="Log in to start";return}
+ try{const c=await api("/api/combined");if(c.tapping||c.typing.windows)showCombined(c)}catch(e){}});
+</script></body></html>

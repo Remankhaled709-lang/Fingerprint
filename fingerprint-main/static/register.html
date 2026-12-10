@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Register · Fingerprint</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"></head>
+<body><nav></nav><main><div class="card auth"><span class="tag">Join the study</span><h2 style="margin-top:16px;font-size:2rem">Create account</h2>
+<form id="f"><input id="n" placeholder="Full name" required><input id="e" type="email" placeholder="Email" required autocomplete="email"><input id="p" type="password" placeholder="Password (8+ characters)" minlength="8" maxlength="128" required autocomplete="new-password">
+<select id="c"><option value="unknown">Diagnosis: prefer not to say</option><option value="control">No Parkinson’s diagnosis</option><option value="parkinson">I have a Parkinson’s diagnosis</option></select>
+<label style="display:flex;gap:10px;align-items:flex-start;font-size:.85rem;color:var(--mut);line-height:1.5"><input id="ok" type="checkbox" required style="width:auto;margin-top:3px"><span>I am 18 or older. I understand Fingerprint is a research prototype, not a medical test, and I agree to the <a href="/privacy" target="_blank" style="color:var(--ac)">privacy notice</a>.</span></label>
+<button class="btn">Register</button><div class="msg" id="m"></div></form>
+<p class="lead" style="font-size:.85rem">The diagnosis answer is optional. It is only used to compare group averages on the Community page.</p>
+<p class="lead">Already registered? <a href="/login" style="color:var(--ac)">Login</a></p></div></main>
+<script src="/static/common.js"></script><script>
+initNav().then(u=>{if(u)location.href="/"});
+$("#f").onsubmit=async e=>{e.preventDefault();try{await api("/api/register",{name:$("#n").value,email:$("#e").value,password:$("#p").value,condition:$("#c").value,consent:$("#ok").checked});location.href="/"}catch(x){$("#m").textContent=x.message}}
+</script></body></html>

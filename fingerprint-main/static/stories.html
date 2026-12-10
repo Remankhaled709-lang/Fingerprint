@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"><title>Stories · Fingerprint</title>
+<style>
+.story{margin-bottom:18px}.story h3{margin:6px 0 4px;font-size:1.25rem}
+.story .meta{font-size:.8rem;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.story .body{white-space:pre-wrap;line-height:1.75;margin:12px 0 4px}
+.story .acts{display:flex;gap:14px;font-size:.8rem}.story .acts a{color:var(--mut);cursor:pointer}.story .acts a:hover{color:var(--ac)}
+.pin{border:1px solid var(--ac);box-shadow:0 0 30px -10px var(--glow)}
+.pin .badge,.role{display:inline-block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--bd)}
+.pin .badge{border-color:var(--ac);color:var(--ac)}
+.pin ul{line-height:1.75;margin:12px 0;padding-left:20px}
+.src{font-size:.8rem;color:var(--mut);border-top:1px solid var(--bd);padding-top:10px;margin-top:12px}.src a{color:var(--ac)}
+#f{display:grid;gap:12px}#f textarea{font-family:inherit;font-size:.95rem;min-height:170px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 220px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:.85rem;color:var(--mut);line-height:1.5}.chk input{width:auto;margin-top:3px}
+.cnt{font-size:.75rem;color:var(--mut);text-align:right;margin-top:-6px}
+</style></head>
+<body><nav></nav><main>
+<span class="tag">Community stories</span><h1>You are not<br><em>alone.</em></h1>
+<p class="lead">People living with Parkinson’s, their families, and people who are worried about symptoms share their experiences here. Read, share yours, and be kind.</p>
+
+<!-- Pinned story: summarised in our own words from a public article, with the source linked -->
+<div class="card story pin">
+ <div class="meta"><span class="badge">📌 Pinned · from the web</span><span>Allan Cole · diagnosed at 48</span></div>
+ <h3>“How did you know?”: noticing a tremor while typing</h3>
+ <p class="lead" style="margin:6px 0 0">Our summary of a personal essay by Allan Cole, a social-work professor at the University of Texas at Austin, diagnosed with Parkinson’s in 2016:</p>
+ <ul>
+  <li>In autumn 2016 he noticed a faint tremor in his <b>left index finger</b>, which showed up when he used it on purpose, for example while <b>typing</b>. His left wrist and hand had felt stiff for months and his handwriting had become slow and messy.</li>
+  <li>He first blamed too much coffee, but his wife encouraged him to see his doctor, who referred him to a neurologist.</li>
+  <li>The neurologist found slowness and stiffness on his left side, less arm swing when walking and less facial expression, said Parkinson’s was likely, and ordered a DaTscan brain scan to confirm it.</li>
+  <li>His message: facing the truth early is better than avoiding it, and everyone’s Parkinson’s is different, so do not let “someone else’s story become your story.”</li>
+ </ul>
+ <p class="note" style="margin:0">Why it is pinned: changes in fine finger movements, like typing, are exactly the kind of early sign Fingerprint looks at, and his story shows why it is worth seeing a doctor instead of waiting.</p>
+ <div class="src">Source: Allan Cole, “How Did You Know?”, <i>PD Wise</i>. <a href="https://pdwise.com/stories/how-did-you-know-you-have-parkinsons/" target="_blank" rel="noopener noreferrer">pdwise.com/stories/how-did-you-know-you-have-parkinsons</a>. Summarised by the Fingerprint team; all rights belong to the author.</div>
+</div>
+
+<div class="card" id="share">
+ <h2>Share your story</h2>
+ <div id="out" style="display:none"><p class="lead">Please <a href="/login" style="color:var(--ac)">log in</a> or <a href="/register" style="color:var(--ac)">create an account</a> to share a story. Anyone can read them.</p></div>
+ <form id="f" style="display:none">
+  <div class="row"><input id="t" placeholder="Title (e.g. The day I noticed my handwriting changed)" maxlength="120" required>
+   <select id="r"><option value="parkinson">I live with Parkinson’s</option><option value="family">I am a family member / carer</option><option value="worried">I am worried about symptoms</option><option value="other" selected>Other</option></select></div>
+  <textarea id="b" placeholder="Your story (20 to 3000 characters)…" maxlength="3000" required></textarea>
+  <div class="cnt"><span id="n">0</span> / 3000</div>
+  <label class="chk"><input id="an" type="checkbox"><span>Post anonymously (your first name is shown otherwise)</span></label>
+  <label class="chk"><input id="ag" type="checkbox" required><span>I will be kind, I will not share anyone else’s private details, and I understand that stories are public and are not medical advice.</span></label>
+  <button class="btn">Post story</button><div class="msg" id="m"></div>
+ </form>
+</div>
+
+<h2 style="margin-top:34px">From the community</h2>
+<div id="list"></div>
+<div id="empty" class="card" style="display:none"><p class="lead" style="margin:0">No stories yet. Yours could be the first.</p></div>
+<p class="note">Stories are shared by users and are not checked by doctors. If something here worries you, <a href="/doctors" style="color:var(--ac)">find a neurologist near you</a>. If you are struggling emotionally, please talk to someone you trust or your doctor.</p>
+</main>
+<script src="/static/common.js"></script><script>
+const day=t=>new Date(t*1000).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"});
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+/* user text is only ever inserted with textContent, never innerHTML, so a story cannot run code */
+async function load(){
+ const {stories,logged_in}=await api("/api/stories");
+ $("#out").style.display=logged_in?"none":"";$("#f").style.display=logged_in?"":"none";
+ const L=$("#list");L.replaceChildren();$("#empty").style.display=stories.length?"none":"";
+ for(const s of stories){
+  const c=el("div","card story"),m=el("div","meta");
+  m.append(el("span","role",s.role),el("span",null,s.author+" · "+day(s.created)));
+  const a=el("div","acts");
+  if(s.mine){const d=el("a",null,"Delete");d.onclick=async()=>{if(!confirm("Delete your story?"))return;await api(`/api/stories/${s.id}/delete`,{});load()};a.append(d)}
+  else if(logged_in){const r=el("a",null,"Report");r.onclick=async()=>{if(!confirm("Report this story as harmful or inappropriate?"))return;await api(`/api/stories/${s.id}/report`,{});r.textContent="Reported, thank you"};a.append(r)}
+  c.append(m,el("h3",null,s.title),el("p","body",s.body),a);L.append(c)}
+ fx()}
+$("#b").oninput=()=>$("#n").textContent=$("#b").value.length;
+$("#f").onsubmit=async e=>{e.preventDefault();$("#m").textContent="";
+ try{await api("/api/stories",{title:$("#t").value,body:$("#b").value,role:$("#r").value,anonymous:$("#an").checked,agree:$("#ag").checked});
+  $("#f").reset();$("#n").textContent="0";$("#m").textContent="Thank you for sharing.";load()}
+ catch(x){$("#m").textContent=x.message}};
+initNav().then(load);
+</script></body></html>

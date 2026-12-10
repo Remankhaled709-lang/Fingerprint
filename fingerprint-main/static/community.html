@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"><title>Community · Fingerprint</title></head>
+<body><nav></nav><main>
+<span class="tag">Real users of this app</span><h1>What everyone<br>else <em>typed.</em></h1>
+<p class="lead">Live numbers from people who used this server. Each person counts once, and only group totals are shown: no names, emails or individual results.</p>
+<div id="empty" class="card" style="display:none"><h2>No data yet</h2><p class="lead">Be the first: <a href="/" style="color:var(--ac)">start with a typing test</a>.</p></div>
+<div id="all" style="display:none">
+<div class="grid"><div class="card stat"><b id="a1"></b><span>people who started (typing or tapping)</span></div><div class="card stat"><b id="a2"></b><span>people with a complete result (both steps)</span></div><div class="card stat"><b id="a3"></b><span>typing tests in total (registered accounts: <span id="a5"></span>)</span></div><div class="card stat"><b id="a4"></b><span>average tapping presses per minute</span></div></div>
+<div class="grid"><div class="card"><h2>Results so far</h2><div id="vr"></div><div class="note">Only people who finished both steps have a result.</div></div>
+<div class="card"><h2>By self-reported group</h2><div id="bc"></div><div class="note">Groups come from the optional answer at registration. Small groups are very noisy, so do not read these as clinical findings.</div></div></div>
+<div class="card" id="fc"><h2>Community typing profile vs the clinic patients</h2><div class="wrapx"><table id="ft"></table></div><div class="note">Community = the average over people of each person's pooled features (all their windows). Clinic = medians of the 76 neuroQWERTY patients the model was trained on.</div></div>
+</div>
+<script src="/static/common.js"></script><script>
+Promise.all([api("/api/community"),api("/api/metrics")]).then(([c,m])=>{
+ if(!c.users){$("#empty").style.display="";return}
+ $("#all").style.display="";$("#a1").textContent=c.users;$("#a2").textContent=c.complete;$("#a3").textContent=c.tests;$("#a5").textContent=c.registered;$("#a4").textContent=c.tapping!=null?c.tapping:"–";
+ const V=c.verdicts,n=Math.max(1,c.complete),col={low:"#4caf8a",unsure:"#d9a441",high:"#e0605e"};
+ $("#vr").innerHTML=["low","unsure","high"].map(k=>`<div class="bar"><span>${SCREEN[k][0]}</span><div class="trk"><i style="left:0;width:${V[k]/n*100}%;background:${col[k]}"></i></div><span class="v">${V[k]}</span></div>`).join("");
+ const lab={parkinson:"Parkinson’s diagnosis",control:"No diagnosis",unknown:"Prefer not to say"},B=Object.entries(c.by_condition);
+ $("#bc").innerHTML=B.length?`<div class="wrapx"><table><tr><th>Group</th><th>People</th><th>Low concern</th><th>Not sure</th><th>Higher concern</th></tr>`+B.map(([k,v])=>`<tr><td>${lab[k]}</td><td>${v.users}</td><td>${v.low}</td><td>${v.unsure}</td><td>${v.high}</td></tr>`).join("")+"</table></div>":'<p class="lead">No complete results yet.</p>';
+ const R=m.group_medians;if(!c.features){$("#fc").style.display="none";return}
+ $("#ft").innerHTML="<tr><th>Feature</th><th>Community</th><th>Clinic controls</th><th>Clinic Parkinson’s</th></tr>"+Object.keys(c.features).map(k=>{const f=x=>x.toFixed(k.startsWith("asym")?3:1);return `<tr><td>${k}</td><td><b>${f(c.features[k])}</b></td><td>${f(R.control[k])}</td><td>${f(R.parkinson[k])}</td></tr>`}).join("")});
+initNav();
+</script></body></html>

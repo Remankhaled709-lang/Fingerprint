@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"><title>Fingerprint · Keystroke Parkinson Screening</title></head>
+<body><nav></nav><main>
+<span class="tag">Keystroke dynamics · screening prototype 2030</span>
+<h1>Your typing rhythm<br>says <em>more than you think.</em></h1>
+<p class="lead">Two steps, about 15 minutes in total. <b>1 · Type</b> freely: your key hold times and the gaps between keys become 14 timing features. <b>2 · Tap</b> two keys for a minute per hand. One model combines both into your result: AUC <b>0.97</b> on clinic patients it never saw.</p>
+
+<div class="card" style="margin-top:26px"><h2>Step 1 · Live typing lab</h2>
+<div class="pbar"><i id="pb"></i></div>
+<div class="chips" style="margin-bottom:12px"><span class="chip">Duration <select id="dur" style="width:auto;padding:2px 6px;border-radius:8px"><option value="60">1 min</option><option value="180" selected>3 min</option></select></span><span class="chip" id="tm">3:00</span></div>
+<div class="kpm"><b id="cnt">0</b><span id="cl">KEYSTROKES · 250 NEEDED</span></div>
+<textarea id="ta" placeholder="Press Start, then type anything with both hands: describe your day, a story, an email…" disabled style="margin-top:14px"></textarea>
+<div class="row"><button class="btn" id="go">Start test</button><button class="btn g" id="rs">Reset</button><span id="live"></span></div>
+<div class="note">Type at least <b>250 keystrokes</b> using both hands and the space bar. <b>Finish</b> unlocks when you reach them; if time runs out first, keep typing and the test sends itself at 250. Only key timings and left/right/space are sent, never the text.</div></div>
+
+<div class="grid" id="out" style="display:none">
+ <div class="card"><div class="gauge" id="g"><div><span><strong id="pc">0%</strong><small id="gl">YOUR RESULT</small></span></div></div><p id="vd" style="text-align:center;font-weight:700;margin:20px 0 4px"></p><div id="meta" class="lead" style="text-align:center;font-size:.8rem;margin:0 auto"></div></div>
+ <div class="card"><h2>This test</h2><div id="pm"></div>
+  <div class="note">A typing test gives no score on its own. Your result on the left needs <b>two steps</b>: at least 20 typing windows (about 4,000 keystrokes, from tests and the all-day Monitor) and the 2-minute tapping test. The model then combines the 14 typing features (pooled over all your windows, as if measured on all your keystrokes at once) with your tapping speed.</div></div>
+</div>
+<div class="card" id="fc" style="display:none"><h2>Your typing profile vs the clinic patients</h2><div class="wrapx"><table id="ft"></table></div></div>
+<div class="card" id="hc" style="display:none"><h2>My previous tests</h2><p class="lead" id="pp" style="margin:0 0 10px"></p><div class="wrapx"><table id="ht"></table></div></div>
+<div class="card"><h2>Your result needs two steps</h2><p class="lead" style="margin-top:0">Typing alone is a weak signal, so the result always uses both: your typing rhythm <b>and</b> a 2-minute finger-tapping test. On 76 clinic patients (nested cross-validation) typing alone reached AUC <span id="a1">0.77</span>, tapping alone <span id="a2">0.81</span>, and both together <b id="a3">0.97</b>.</p><div id="st"></div><a class="btn" href="/tapping" id="tb">Take the tapping test</a></div>
+<div class="card"><h2>Worried about symptoms?</h2><p class="lead" style="margin-top:0">Whatever your score says, if you’ve noticed a tremor, stiffness or slower movements, a neurologist can check properly. Only a doctor can diagnose Parkinson’s.</p><a class="btn" href="/doctors">Find a neurologist near you</a></div>
+</main>
+<script src="/static/common.js"></script><script>
+const LH=new Set("qwertasdfgzxcvb12345".split("")),RH=new Set("yuiophjklnm67890,.;'/-".split(""));
+const CM={Space:" ",Comma:",",Period:".",Semicolon:";",Quote:"'",Slash:"/",Minus:"-"};
+const codeCh=c=>c.startsWith("Key")?c[3].toLowerCase():c.startsWith("Digit")?c[5]:(CM[c]||"");
+const hand=k=>k===" "?"S":LH.has(k)?"L":RH.has(k)?"R":null;
+let ev=[],down={},running=false,overtime=false,t0=0,timer=null,REF=null;
+const ta=$("#ta"),MIN=250,WIN=200;   // MIN matches MIN_TEST_KEYS in app.py; WIN is the 200-keystroke window
+/* Same check as the server: 250+ keystrokes, and at least one 200-keystroke window with 20+ keys per hand,
+   a space and every hand-to-hand gap (L→L, L→R, R→L, R→R). So a test that can be sent is never rejected. */
+function check(){if(ev.length<MIN)return{ok:false,msg:`KEYSTROKES · ${MIN-ev.length} MORE NEEDED`};
+ const s=[...ev].sort((a,b)=>a.d-b.d),pair=s.map((e,i)=>{if(!i)return"";const fl=e.d-s[i-1].u;return fl>0&&fl<4000?s[i-1].h+e.h:""});
+ for(let w=0;w+WIN<=s.length;w+=WIN){const c={L:0,R:0,S:0},p=new Set();for(let i=w;i<w+WIN;i++){c[s[i].h]++;p.add(pair[i])}
+  if(c.L>=20&&c.R>=20&&c.S&&["LL","LR","RL","RR"].every(d=>p.has(d)))return{ok:true,msg:"KEYSTROKES · READY TO FINISH"}}
+ return{ok:false,msg:"KEYSTROKES · USE BOTH HANDS AND THE SPACE BAR"}}
+/* live counter: keystrokes so far, what is still needed, and the Finish button only once the test can be accepted */
+function liveStats(){const k=check();$("#cnt").textContent=ev.length;$("#cl").textContent=k.msg;$("#pb").style.width=Math.min(100,ev.length/MIN*100)+"%";
+ if(running)$("#go").disabled=!k.ok;if(running&&overtime&&k.ok)finish()}
+ta.addEventListener("keydown",e=>{if(!running||e.repeat)return;const ch=codeCh(e.code),h=hand(ch);if(h)down[e.code]={t:performance.now(),h}});
+ta.addEventListener("keyup",e=>{const d=down[e.code];if(!running||!d)return;delete down[e.code];const u=performance.now();
+ if(u>d.t&&u-d.t<2000){ev.push({h:d.h,d:d.t,u});liveStats()}});   // same 0–2 s hold filter as the server
+const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+function reset(){clearInterval(timer);running=false;overtime=false;ev=[];down={};ta.value="";ta.disabled=true;$("#tm").textContent=fmt(+$("#dur").value);$("#go").textContent="Start test";$("#go").disabled=false;$("#live").textContent="";$("#out").style.display="none";$("#fc").style.display="none";liveStats()}
+function start(){if(!ME){location.href="/login";return}reset();running=true;t0=performance.now();ta.disabled=false;ta.focus();$("#go").textContent="Finish now";$("#go").disabled=true;$("#live").innerHTML='<span class="rec"></span>Recording';
+ const D=+$("#dur").value;timer=setInterval(()=>{const left=Math.max(0,D-Math.floor((performance.now()-t0)/1000));$("#tm").textContent=fmt(left);
+  if(!left&&!overtime){overtime=true;clearInterval(timer);if(check().ok)finish();else $("#live").innerHTML='<span class="rec"></span>Time’s up: keep typing, the test sends itself at 250 keystrokes'}},200)}
+async function finish(){if(!check().ok)return;clearInterval(timer);running=false;overtime=false;ta.disabled=true;$("#go").textContent="Start test";$("#go").disabled=false;$("#live").textContent="Analysing on the server…";
+ try{const r=await api("/api/test",{events:ev,seconds:(performance.now()-t0)/1000});$("#live").textContent="";$("#cl").textContent="KEYSTROKES · SENT";show(r);loadHist()}catch(x){$("#live").textContent=x.message}}
+function personText(c){return c.ready?`Your result: ${SCREEN[c.result.verdict][0]} (typing + tapping, ${c.typing.windows} windows).`:c.steps.typing?`Typing step done (${c.typing.windows} windows). Take the tapping test to get your result.`:`Step 1 of 2: ${c.typing.windows} of ${c.typing.needed} windows (about ${(c.typing.needed*200).toLocaleString()} keystrokes). Take more tests or turn on the all-day Monitor, then take the tapping test.`}
+function steps(c){$("#st").innerHTML=stepsHTML(c);$("#tb").textContent=c.steps.tapping?"Repeat the tapping test":"Take the tapping test";const cc=c.model.cv_compare;
+ if(cc){$("#a1").textContent=cc.typing_features_alone.toFixed(2);$("#a2").textContent=cc.tapping_alone.toFixed(2)}$("#a3").textContent=c.model.cv.auc.toFixed(2)}
+function show(r){const c=r.screening,P=c.typing;$("#out").style.display="";
+ $("#g").style.setProperty("--p",c.ready?Math.round(c.result.probability*100):Math.round(Math.min(1,P.windows/P.needed)*50+(c.steps.tapping?50:0)));
+ $("#pc").textContent=c.ready?pctx(c.result.probability):c.steps.typing?"1/2":P.windows+"/"+P.needed;$("#gl").textContent=c.ready?"YOUR RESULT":c.steps.typing?"STEPS DONE":"STEP 1 · WINDOWS";$("#vd").textContent=screenHead(c);
+ $("#meta").innerHTML=(c.ready?`<p style="margin:0">${esc(SCREEN[c.result.verdict][1])}</p>`:"")+stepsHTML(c);steps(c);
+ const w=Math.min(1,P.windows/P.needed);
+ $("#pm").innerHTML=`<p class="lead" style="margin:0 0 8px">${r.n_keys} keystrokes · <b>${r.n_windows}</b> window${r.n_windows>1?"s":""} of 200 · saved to your account</p>`+
+  `<div class="bar"><span>Step 1 · typing windows</span><div class="trk"><i style="left:0;width:${w*100}%;background:var(--ac)"></i></div><span class="v">${P.windows}/${P.needed}</span></div>`+
+  `<div class="bar"><span>Step 2 · tapping test</span><div class="trk"><i style="left:0;width:${c.steps.tapping?100:0}%;background:var(--ac)"></i></div><span class="v">${c.steps.tapping?"done":"to do"}</span></div>`;
+ if(REF){$("#fc").style.display="";$("#ft").innerHTML="<tr><th>Feature</th><th>You (this test)</th><th>Clinic controls</th><th>Clinic Parkinson’s</th></tr>"+Object.keys(r.features).map(k=>{const f=x=>x.toFixed(k.startsWith("asym")?3:1);return `<tr><td>${k}</td><td><b>${f(r.features[k])}</b></td><td>${f(REF.control[k])}</td><td>${f(REF.parkinson[k])}</td></tr>`}).join("")}
+ fx();$("#out").scrollIntoView({behavior:"smooth"})}
+async function loadHist(){if(!ME)return;const h=await api("/api/history"),t=h.tests;$("#hc").style.display=t.length?"":"none";$("#pp").textContent=personText(h.screening);steps(h.screening);
+ $("#ht").innerHTML="<tr><th>Date</th><th>Keystrokes</th><th>Windows</th></tr>"+t.map(x=>`<tr><td>${new Date(x.created*1000).toLocaleString()}</td><td>${x.n_keys}</td><td>${x.n_windows}</td></tr>`).join("")}
+$("#go").onclick=()=>running?finish():start();$("#rs").onclick=reset;$("#dur").onchange=reset;
+initNav().then(()=>{reset();loadHist();if(!ME)$("#live").innerHTML='<a href="/login" style="color:var(--ac)">Log in</a> to run a test'});
+api("/api/metrics").then(m=>REF=m.group_medians);
+</script></body></html>

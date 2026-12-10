@@ -1,0 +1,125 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"><title>Ask about Parkinson’s</title>
+<style>#log{height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid #8884;border-radius:12px}.m{padding:10px 14px;border-radius:12px;max-width:85%;white-space:pre-line;border:1px solid #8884}.u{align-self:flex-end;background:rgba(224,159,62,.16)}.b{align-self:flex-start}#q{width:70%;padding:10px;font:inherit}.chips button{margin:4px}.lead a{color:var(--ac)}</style></head>
+<body><nav></nav><main>
+<span class="tag">Help chat · general information</span><h1>Ask about<br><em>Parkinson’s.</em></h1>
+<p class="lead">General information, not medical advice. A small model on our server suggests the topic and shows pre-written answers. If you switch on <b>smart answers</b>, your question (or voice recording) is also sent to Google Gemini to write a reply: Google may keep it to improve its products and its staff may read it, so do not include names or personal details. We do not store your questions. Sources for the pre-written answers: <a href="https://www.ninds.nih.gov/health-information/disorders/parkinsons-disease" target="_blank" rel="noopener">NINDS</a> and <a href="https://www.mayoclinic.org/diseases-conditions/parkinsons-disease" target="_blank" rel="noopener">Mayo Clinic</a>.</p>
+<div class="card">
+<div id="log" aria-live="polite"></div>
+<p class="chips" id="chips"></p>
+<label style="display:flex;gap:8px;align-items:center;font-size:.88rem;margin:0 0 10px;cursor:pointer"><input type="checkbox" id="ai" style="width:18px;height:18px;flex:none;margin:0;padding:0"> Smart answers with Google Gemini (sends your question or voice to Google)</label>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="q" maxlength="1000" placeholder="Type your question or record voice" aria-label="Your question" style="flex:1;min-width:200px;width:auto"><button class="btn g" type="button" id="rec" title="Record voice question">🎤 Record</button><button class="btn" type="button" id="send">Send</button></div><div id="recStatus" style="font-size:.82rem;color:var(--mut);margin-top:6px"></div>
+</div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+const URGENT=[
+[/can.?t (go on|take (it|this) any ?more)|cannot go on|better off without me|no (reason|point) (to|in|of) (live|living)|suicid|kill (myself|me)|want to die|end my life|(hurt|harm)(ing)? myself|(don.?t|do not) want to (live|be here)/i,"I’m really sorry you’re feeling this way, and you don’t have to face it alone. If you are in danger now, call an ambulance (123 in Egypt) or go to the nearest emergency room, and ask someone you trust to stay with you."],
+[/\bfell\b(?!\s+(so |very |really )?(sad|scared|afraid|worried|anxious|depressed|lonely|tired|bad|asleep|like))|fallen|hit my head|can.?t (breathe|swallow)|cannot (breathe|swallow)|chok|faint|unconscious|stroke|sudden (numb|weak)/i,"This may be an emergency. Call an ambulance (123 in Egypt) or go to an emergency room now."]];
+const COMMON=[
+[/\bwhat( i|'|’)?s\s+(a\s+|the\s+)?p[a-z]*(rk|nk|ak)[a-z]*s+[aoe]n('?s)?(\s+disease)?\s*(\?|$)/i,"definition"],
+[/\b(will|am|is|shall|can)\s+(i|he|she)\s+(will\s+)?(ever\s+)?(be|get|feel|going to be)\s+(ok(ay)?|fine|better|alright|all right|normal)|\bi will be (ok(ay)?|fine|better)|\bwhen (will )?i (will )?(be|get|feel) (ok(ay)?|fine|better)|\btrying (hard )?to be (ok(ay)?|fine|strong)/i,"I can’t know or promise how things will go for you, and I can’t give a date. What I can say is that treatments can help symptoms and many people stay active for years. A doctor who examines you can talk about your own situation. It’s understandable to want an answer."],
+[/\bha?nds?\b.*(shak|trembl)|(shak|trembl)\w*.*\bha?nds?\b/i,"A shaking hand has many possible causes, so it does not by itself mean Parkinson’s. Please see a doctor, ideally a neurologist. If it started suddenly, or comes with weakness, numbness or trouble speaking, call 123 now."],
+[/\b(i ?am|i'm|i’m|im|iam|i)\s+(so |very |really )?(feel(ing)?|fell|felt)?\s*(so |very |really )?(sad|scared|afraid|worried|anxious|depressed|lonely|tired of)/i,"It’s okay to feel this way, and you don’t have to handle it alone. Tell someone you trust, and tell a doctor, especially if it lasts or gets heavier. If you feel unsafe or think of hurting yourself, call 123 or go to an emergency room."]];
+const SMALL=[
+[/^(are|r) (you|u) (busy|there|free|available)$/i,"Not busy at all. What would you like to ask?"],
+[/^((hi|hello|hey) )?((can|could|may) i ask( you)?( about)?( something| a question)?|i (have|got) a question|i want to ask( you)?( about)?( something| a question)?)( please)?$/i,"Of course. What would you like to ask?"],
+[/^(hi+|hello|hey|good (morning|afternoon|evening))( there)?$/i,"Hello! How can I help? You can ask me about Parkinson’s or pick a topic below."],
+[/^(how are you|how r u|how are u)( doing| today)?$/i,"I’m a simple program, but thanks for asking. How are you feeling, and what would you like to ask?"],
+[/^((ok|okay) )?(thanks|thank you|thx)( so much| very much| a lot)?$/i,"You’re welcome. Ask me anything else about Parkinson’s."],
+[/^(bye|goodbye|see you)$/i,"Goodbye, and take care."],
+[/^(who are you|what are you|what can you do|help)$/i,"I’m an automated helper with pre-written general information about Parkinson’s. I am not a doctor."]];
+const A={
+definition:["What is Parkinson’s?","A disorder of the nervous system that affects movement and gets worse over time. Many symptoms come from losing nerve cells that make dopamine."],
+symptoms:["Symptoms","Common signs include tremor at rest, slow movement, stiffness and balance problems, as well as sleep, mood and bowel changes. A tremor alone does not mean Parkinson’s, so see a doctor."],
+causes:["Causes and risk","The cause is not fully known. Genes and environment play a part, risk rises with age, and it is somewhat more common in men."],
+diagnosis:["Diagnosis","No single test confirms it. A doctor, ideally a neurologist, uses your history and an examination, and may order tests or scans. This website cannot diagnose you."],
+treatment:["Treatment","There is no cure yet, but medicines, therapies and sometimes surgery can help symptoms. Do not start, stop or change a dose without your doctor."],
+living:["Daily living","Many people stay active for years after diagnosis. Ask your doctor about suitable exercise, physiotherapy and speech therapy, and keep regular follow-ups."],
+emotions:["Feelings","What you feel matters. Anxiety and depression can come with Parkinson’s and can be treated, so tell your doctor and someone you trust. If you feel unsafe, call 123 or go to emergency."],
+result:["My result","Your result combines your typing and the 2-minute tapping test. It was tested on clinic patients, not yet on this app’s users, so it cannot confirm or rule out Parkinson’s. See a doctor if you have symptoms, whatever it says."],
+other:["Something else","I don’t have a reliable answer for that. Please ask a doctor. In an emergency call 123."]};
+const log=document.getElementById("log"),q=document.getElementById("q");
+function add(t,c){const d=document.createElement("div");d.className="m "+c;if(/[\u0600-\u06FF]/.test(t)){d.dir="rtl";d.style.textAlign="right"}d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+const button=(k)=>{const b=document.createElement("button");b.className="btn g";b.textContent=A[k][0];b.onclick=()=>{add(A[k][0],"u");add(A[k][1],"b")};return b};
+const HISTORY=[],ai=document.getElementById("ai");
+try{ai.checked=localStorage.getItem("fp_ai")==="1"}catch(e){}
+ai.onchange=()=>{try{localStorage.setItem("fp_ai",ai.checked?"1":"0")}catch(e){}document.getElementById("recStatus").textContent=""};
+async function ask(text){text=text.trim();if(!text)return;add(text,"u");
+const u=URGENT.find(x=>x[0].test(text));if(u){add(u[1],"b");return}
+const thinking=add("...","b");
+try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,history:HISTORY,use_ai:ai.checked})});
+if(!r.ok)throw 0;const {intents,reply}=await r.json();thinking.remove();
+if(reply){add(reply,"b");HISTORY.push({role:"user",text},{role:"model",text:reply});if(HISTORY.length>10)HISTORY.splice(0,HISTORY.length-10);return}
+const t=SMALL.find(x=>x[0].test(text.replace(/[!?.,]+/g," ").replace(/\s+/g," ").trim()));if(t){add(t[1],"b");return}
+const c=COMMON.filter(x=>x[0].test(text)).slice(0,3);
+if(c.length){add(c.map(x=>A[x[1]]?A[x[1]][1]:x[1]).join("\n\n"),"b");return}
+const d=add("Which of these is closest to your question?","b");
+[...new Set([...intents,"other"])].forEach(k=>d.appendChild(button(k)));log.scrollTop=log.scrollHeight}
+catch(e){thinking.remove();add("I could not check that right now. Use the topic buttons below.","b")}}
+document.getElementById("send").onclick=()=>{ask(q.value);q.value=""};
+q.onkeydown=e=>{if(e.key==="Enter"){ask(q.value);q.value=""}};
+Object.keys(A).filter(k=>k!=="other").forEach(k=>document.getElementById("chips").appendChild(button(k)));
+add("Hello. Pick a topic or type your question.","b");
+
+const recBtn=document.getElementById("rec"),recStatus=document.getElementById("recStatus");
+let mediaRecorder=null,audioChunks=[],recording=false,recStream=null;
+async function toggleRecord(){
+  if(recording){
+    if(mediaRecorder&&mediaRecorder.state!=="inactive")mediaRecorder.stop();
+    recording=false;recBtn.textContent="🎤 Record";return;
+  }
+  if(!ai.checked){recStatus.textContent="Voice questions are answered by Google Gemini: switch on smart answers first.";return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==="undefined"){
+    recStatus.textContent="Voice recording is not supported in this browser.";return;
+  }
+  try{
+    recStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":(MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"");
+    mediaRecorder=mime?new MediaRecorder(recStream,{mimeType:mime}):new MediaRecorder(recStream);
+    audioChunks=[];
+    mediaRecorder.ondataavailable=e=>{if(e.data&&e.data.size>0)audioChunks.push(e.data)};
+    mediaRecorder.onstop=async()=>{
+      if(recStream){recStream.getTracks().forEach(t=>t.stop());recStream=null}
+      const actualMime=(mediaRecorder&&mediaRecorder.mimeType)||mime||"audio/webm";
+      const blob=new Blob(audioChunks,{type:actualMime});
+      if(!blob.size){recStatus.textContent="No audio captured.";return}
+      const uMsg=add("🎤 [Voice message]","u");
+      const thinking=add("...","b");
+      recStatus.textContent="Sending audio to Gemini...";
+      try{
+        const fd=new FormData();
+        fd.append("audio",blob,"question.webm");
+        fd.append("mime_type",actualMime);
+        fd.append("history",JSON.stringify(HISTORY));
+        fd.append("use_ai","1");
+        const r=await fetch("/api/chat/audio",{method:"POST",headers:{"X-Requested-With":"fetch"},body:fd});
+        const j=await r.json().catch(()=>({}));
+        thinking.remove();
+        if(!r.ok||!j.reply){
+          add(j.error||"Could not process the audio recording.","b");
+          recStatus.textContent="";return;
+        }
+        if(j.transcript){uMsg.textContent="🎤 "+j.transcript;if(/[\u0600-\u06FF]/.test(j.transcript)){uMsg.dir="rtl";uMsg.style.textAlign="right"}}
+        const urgent=URGENT.find(x=>x[0].test(j.transcript||""));if(urgent)add(urgent[1],"b");   // emergencies first, as for typed questions
+        add(j.reply,"b");
+        HISTORY.push({role:"user",text:j.transcript||"[Voice question]"},{role:"model",text:j.reply});
+        if(HISTORY.length>10)HISTORY.splice(0,HISTORY.length-10);
+        recStatus.textContent="";
+      }catch(err){
+        thinking.remove();
+        add("Connection error while sending audio.","b");
+        recStatus.textContent="";
+      }
+    };
+    mediaRecorder.start();
+    recording=true;
+    recBtn.textContent="⏹ Stop";
+    recStatus.textContent="Recording... speak your question then click Stop.";
+  }catch(err){
+    recStatus.textContent="Microphone permission denied or unavailable.";
+  }
+}
+recBtn.onclick=toggleRecord;
+
+initNav();
+</script></body></html>

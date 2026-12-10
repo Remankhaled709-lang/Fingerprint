@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"><title>Monitor · Fingerprint</title></head>
+<body><nav></nav><main>
+<span class="tag">All-day passive monitoring</span><h1>Your typing,<br><em>all day long.</em></h1>
+<p class="lead">A small agent on your laptop measures how you type in every app and streams only timings to this server. Every 200-keystroke window counts toward step 1 of your result (20 windows), so normal typing fills it up without a test.</p>
+<div id="gate" class="card" style="display:none"><h2>Login required</h2><p class="lead"><a href="/login" style="color:var(--ac)">Login</a> or <a href="/register" style="color:var(--ac)">register</a> to connect an agent.</p></div>
+<div id="app" style="display:none">
+<div class="grid">
+ <div class="card"><h2>1 · Connect your laptop</h2>
+  <div class="chips" style="margin-bottom:12px"><span class="chip" id="st">Checking…</span></div>
+  <div class="row" style="margin:0 0 12px"><button class="btn" id="gen">Generate agent token</button><button class="btn g" id="rev">Disconnect</button></div>
+  <div id="tokbox" style="display:none"><p class="lead" style="margin:0 0 6px">Your token (shown once):</p><input id="tok" readonly><p class="lead" style="margin:12px 0 6px">Then, in a terminal inside the project folder:</p><input id="cmd" readonly></div>
+  <div class="note">Setup once: <code>pip install -r agent/requirements.txt</code>. The agent must run on the same computer you type on, and the server must be reachable from it (default: this same laptop).</div></div>
+ <div class="card"><h2>What the agent does (and doesn’t)</h2>
+  <p class="lead" style="margin:0">It records only <b>when</b> each key goes down and up and whether it is a left-hand, right-hand or space key. It never records <b>which</b> key, so your text can’t be rebuilt. Shortcuts (Ctrl/Alt/Win) are ignored. Press <b>Ctrl+Alt+P</b> to pause, for example before typing a password. You start it and you stop it: it never hides or auto-starts.</p></div>
+</div>
+<div class="grid">
+ <div class="card"><div class="gauge" id="g"><div><span><strong id="pc">–</strong><small id="gl">YOUR RESULT</small></span></div></div><p id="vd" style="text-align:center;font-weight:700;margin:16px 0 4px"></p><div id="stp"></div></div>
+ <div class="card stat"><b id="w">0</b><span>200-keystroke windows today (≈ <span id="k">0</span> keystrokes)</span><div style="margin-top:18px"><b id="at">0</b><span>windows recorded all-time by the agent</span></div></div>
+</div>
+<div class="card"><h2>Today by hour</h2><div class="hist" id="tl"></div><div class="axis" id="ax"></div><div class="note">Bar height = windows recorded in that hour. Single windows are not scored: your result uses the median of all your windows plus the tapping test.</div></div>
+<div class="grid"><div class="card"><h2>Typing profile today vs clinic patients</h2><div class="wrapx"><table id="ft"></table></div></div>
+<div class="card"><h2>Latest windows</h2><div class="wrapx"><table id="rc"></table></div><div class="row"><button class="btn g" id="del">Delete all my monitoring data</button></div></div></div>
+</div>
+<script src="/static/common.js"></script><script>
+let REF=null;const mid=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()/1000};
+async function status(){const s=await api("/api/agent/status");const e=$("#st");
+ e.textContent=!s.connected?"Not connected":s.state==="running"?"● Agent running":s.state==="paused"?"⏸ Agent paused":"○ Agent offline";
+ e.style.borderColor=s.state==="running"?"var(--ac)":"var(--bd)"}
+async function load(){const d=await api("/api/passive/summary?since="+mid()),c=d.screening;
+ $("#w").textContent=d.windows;$("#at").textContent=d.all_time_windows;$("#k").textContent=d.keys||0;
+ $("#g").style.setProperty("--p",c.ready?Math.round(c.result.probability*100):Math.round(Math.min(1,c.typing.windows/c.typing.needed)*50+(c.steps.tapping?50:0)));
+ $("#pc").textContent=c.ready?pctx(c.result.probability):c.steps.typing?"1/2":c.typing.windows+"/"+c.typing.needed;$("#gl").textContent=c.ready?"YOUR RESULT":c.steps.typing?"STEPS DONE":"STEP 1 · WINDOWS";
+ $("#vd").textContent=screenHead(c);$("#stp").innerHTML=stepsHTML(c);
+ if(!d.windows){$("#tl").innerHTML="";$("#ax").innerHTML="";$("#rc").innerHTML="<tr><td>No windows today yet.</td></tr>";$("#ft").innerHTML="";return}
+ const by={};d.timeline.forEach(t=>by[t.h]=t.n);const mx=Math.max(...Object.values(by),1);
+ $("#tl").innerHTML=Array.from({length:24},(_,h)=>by[h]?`<div title="${h}:00 · ${by[h]} windows" style="height:${Math.max(3,by[h]/mx*100)}%"><span>${by[h]}</span></div>`:`<div style="height:2px;opacity:.25"></div>`).join("");
+ $("#ax").innerHTML=["0h","6h","12h","18h","24h"].map(x=>`<span>${x}</span>`).join("");
+ if(REF)$("#ft").innerHTML="<tr><th>Feature</th><th>You today</th><th>Clinic controls</th><th>Clinic Parkinson’s</th></tr>"+Object.keys(d.features).map(k=>{const f=x=>x.toFixed(k.startsWith("asym")?3:1);return `<tr><td>${k}</td><td><b>${f(d.features[k])}</b></td><td>${f(REF.control[k])}</td><td>${f(REF.parkinson[k])}</td></tr>`}).join("");
+ $("#rc").innerHTML="<tr><th>Time</th><th>Keystrokes</th></tr>"+d.recent.map(r=>`<tr><td>${new Date(r.t*1000).toLocaleTimeString()}</td><td>200</td></tr>`).join("")}
+$("#gen").onclick=async()=>{const r=await api("/api/agent/token",{});$("#tokbox").style.display="";$("#tok").value=r.token;$("#cmd").value="python agent/typing_agent.py --server "+location.origin+" --token "+r.token;status()};
+$("#rev").onclick=async()=>{await api("/api/agent/revoke",{});$("#tokbox").style.display="none";status()};
+$("#del").onclick=async()=>{if(confirm("Delete all monitoring windows for your account?")){await api("/api/passive/delete",{});load()}};
+initNav().then(u=>{if(!u){$("#gate").style.display="";return}$("#app").style.display="";api("/api/metrics").then(m=>{REF=m.group_medians;load()});status();setInterval(()=>{status();load()},15000)});
+</script></body></html>

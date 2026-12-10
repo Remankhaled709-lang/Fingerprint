@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"><title>Account · Fingerprint</title></head>
+<body><nav></nav><main>
+<span class="tag">Your account</span><h1>Your data,<br><em>your control.</em></h1>
+<div id="gate" class="card" style="display:none"><h2>Login required</h2><p class="lead"><a href="/login" style="color:var(--ac)">Login</a> or <a href="/register" style="color:var(--ac)">register</a> to manage your account.</p></div>
+<div id="app" style="display:none">
+<div class="grid">
+ <div class="card stat"><b id="pw">–</b><span id="pt">your screening result</span></div>
+ <div class="card stat"><b id="nt">0</b><span>typing tests taken</span></div>
+ <div class="card"><h2>Profile</h2><p class="lead" style="margin:0" id="pr"></p></div>
+</div>
+<div class="grid">
+ <div class="card"><h2>Download my data</h2><p class="lead" style="margin-top:0">Everything we hold about you (profile, typing tests, monitoring windows, scores) as one JSON file.</p><a class="btn" href="/api/account/export" download>Download my data</a></div>
+ <div class="card"><h2>Delete my account</h2><p class="lead" style="margin-top:0">Permanently deletes your profile, all tests, all monitoring data and your agent connection. This cannot be undone.</p>
+  <form id="df"><input id="dp" type="password" placeholder="Confirm with your password" required autocomplete="current-password"><button class="btn danger">Delete everything</button><div class="msg" id="dm"></div></form></div>
+</div>
+<div class="note">Read what we store and why in the <a href="/privacy" style="color:var(--ac)">privacy notice</a>.</div>
+</div>
+</main>
+<script src="/static/common.js"></script><script>
+initNav().then(async u=>{if(!u){$("#gate").style.display="";return}$("#app").style.display="";
+ $("#pr").innerHTML=`<b>${esc(u.name)}</b><br>${esc(u.email)}`;
+ const h=await api("/api/history"),c=h.screening;$("#nt").textContent=h.tests.length;
+ $("#pw").textContent=c.ready?SCREEN[c.result.verdict][0]:c.steps.typing?"1 of 2":c.typing.windows+"/"+c.typing.needed;
+ $("#pt").innerHTML=(c.ready?"your screening result (typing + tapping)":"steps done for your screening result")+stepsHTML(c);fx()});
+$("#df").onsubmit=async e=>{e.preventDefault();if(!confirm("Delete your account and ALL your data permanently?"))return;
+ try{await api("/api/account/delete",{password:$("#dp").value});location.href="/?deleted=1"}catch(x){$("#dm").textContent=x.message}};
+</script></body></html>

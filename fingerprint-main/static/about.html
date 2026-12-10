@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/static/style.css"><title>Why Fingerprint</title></head>
+<body><nav></nav><main>
+<span class="tag">The problem · the gap · our idea</span>
+<h1>Years pass before<br>anyone says <em>“Parkinson’s”.</em></h1>
+<p class="lead">Parkinson’s starts quietly. Many people live with symptoms for years while doctors look for other explanations. Fingerprint asks a simple question: can the way you type every day reveal the first signs earlier?</p>
+
+<div class="card" style="padding:0;overflow:hidden">
+<svg viewBox="0 0 900 220" width="100%" style="display:block"><defs><linearGradient id="a" x1="0" x2="1"><stop offset="0" stop-color="#335C67"/><stop offset="1" stop-color="#540B0E"/></linearGradient></defs><rect width="900" height="220" fill="url(#a)"/>
+<g id="hk"></g><polyline id="hw" fill="none" stroke="#E09F3E" stroke-width="3" style="filter:drop-shadow(0 0 8px #E09F3E)"/><text x="24" y="38" fill="#FFF3B0" style="font:600 13px 'JetBrains Mono',monospace;letter-spacing:.15em">KEY HOLD TIME · STEADY → TREMBLING</text></svg></div>
+
+<div class="grid" style="margin-top:26px">
+ <div class="card stat"><b data-count="10" data-suf="M+">0</b><span>people live with Parkinson’s worldwide (Parkinson’s Foundation)</span></div>
+ <div class="card stat"><b data-count="25.2" data-dec="1" data-suf="M">0</b><span>projected cases by 2050, up 112% from 2021 (BMJ modelling study)</span></div>
+ <div class="card stat"><b data-count="26" data-suf="%">0</b><span>of 2,000+ surveyed people in the UK were first misdiagnosed with something else (Parkinson’s UK)</span></div>
+ <div class="card stat"><b>No test</b><span>there is no single test or scan: diagnosis rests on history, symptoms and an exam (Parkinson’s Foundation)</span></div>
+</div>
+
+<h2 style="margin-top:30px">Real stories of the waiting</h2>
+<p class="lead">Three public accounts, paraphrased. The bars show years between first symptoms and diagnosis.</p>
+<div class="stories" id="st"></div>
+<div class="card" style="margin-top:20px"><h3>Closer to home</h3><p class="lead" style="margin:0">Neurologists at Cleveland Clinic Abu Dhabi report patients diagnosed as young as 18, many misdiagnosed for years, and note that high fitness can mask early signs. On World Parkinson’s Day 2026, Parkinson’s Africa named late diagnosis, few neurologists, low awareness and medication costs as the key obstacles.</p></div>
+
+<h2 style="margin-top:30px">The journey today</h2>
+<div class="tl">
+ <div><b>Subtle first signs</b><br><span class="lead" style="margin:0">Slowness, small tremor, stiffness, smell loss, poor sleep. Easy to blame on stress, age or fatigue.</span></div>
+ <div><b>Family doctor, then more doctors</b><br><span class="lead" style="margin:0">Several specialists, blood tests, other diagnoses. Waiting lists add months.</span></div>
+ <div><b>Misdiagnosis for some</b><br><span class="lead" style="margin:0">About one in four in the UK survey. Wrong treatment, lost time.</span></div>
+ <div><b>Neurologist exam, finally</b><br><span class="lead" style="margin:0">By the time symptoms show, a large share of dopamine-producing cells may already be lost (National Geographic, quoting the Parkinson’s Foundation).</span></div>
+</div>
+
+<h2 style="margin-top:30px">What is missing today</h2>
+<div class="grid">
+ <div class="card"><h3>An everyday screening signal</h3><p class="lead" style="margin:0">Doctors have no simple objective test; nothing checks people who feel “a bit off” before they ever see a neurologist.</p></div>
+ <div class="card"><h3>Access</h3><p class="lead" style="margin:0">Neurologist shortages and regional disparities mean many people wait or are never assessed (WHO panel, Parkinson’s Africa).</p></div>
+ <div class="card"><h3>More than one snapshot</h3><p class="lead" style="margin:0">A clinic visit is one moment. Typing happens every day, so it could give a long, free, personal record. (This one is our reasoning, not a cited finding.)</p></div>
+</div>
+
+<h2 style="margin-top:30px">How Fingerprint compares</h2>
+<div class="card"><div class="wrapx"><table><tr><th>Approach</th><th>Extra hardware</th><th>Specialist needed</th><th>Passive, all day</th><th>Reported accuracy</th></tr>
+<tr><td>Neurologist exam (UPDRS-III)</td><td class="yes">none</td><td class="no">yes</td><td class="no">no</td><td>Clinical standard; ~1 in 4 misdiagnosed in one UK survey</td></tr>
+<tr><td>Brain imaging (DaTscan)</td><td class="no">hospital scanner</td><td class="no">yes</td><td class="no">no</td><td>Supports diagnosis in unclear cases</td></tr>
+<tr><td>Alternating finger tapping test</td><td class="mid">dedicated task</td><td class="mid">no</td><td class="no">no</td><td>AUC 0.83 (42 PD / 43 controls)</td></tr>
+<tr><td>Keystroke hold times, “nQi” (MIT/Harvard, 2016)</td><td class="yes">none</td><td class="yes">no</td><td class="mid">possible</td><td>AUC 0.81 (early PD, 42 / 43)</td></tr>
+<tr><td>Smartphone touchscreen typing (2018)</td><td class="yes">phone</td><td class="yes">no</td><td class="yes">yes</td><td>AUC 0.92 (18 PD / 15 controls)</td></tr>
+<tr class="best"><td><b>Fingerprint (this project)</b>: typing + 2-minute tapping test</td><td class="yes">none</td><td class="yes">no</td><td class="yes">typing yes, via background agent</td><td><b>AUC 0.97</b> on 76 clinic patients (37 PD / 39 controls), nested cross-validation; 96% accurate for the 71% it gives an answer to (see Performance)</td></tr></table></div>
+<div class="note bad"><b>Being honest:</b> the published studies reached AUCs of 0.81 to 0.92 on small, carefully recruited groups. On the same kind of clinic data (the public neuroQWERTY study, 76 people with typing and tapping), our screening model, the 14 typing features plus the tapping test, reaches <b>AUC 0.97</b> in nested cross-validation, always tested on people it had not seen. Typing alone reaches 0.77 and tapping alone 0.81, which is why the app always asks for both steps. The result is still a screening hint, not a diagnosis: 76 people is a small group, and the model has not yet been validated on this app's own users, whose keyboards differ from the clinic's.</div></div>
+
+<h2 style="margin-top:30px">What makes our approach different</h2>
+<div class="grid">
+ <div class="card"><h3>Always on, not one test</h3><p class="lead" style="margin:0">A background agent collects every 200-keystroke window across the day, so step 1 fills up from normal typing instead of a single sitting.</p></div>
+ <div class="card"><h3>One model, honestly tested</h3><p class="lead" style="margin:0">Nested cross-validation (the test people never help choose anything), a permutation test, a bootstrap confidence interval and a learning curve, all on the Performance page.</p></div>
+ <div class="card"><h3>Private by design</h3><p class="lead" style="margin:0">Only timings and left/right/space are kept. Which key you pressed is never recorded, so your text cannot be rebuilt.</p></div>
+ <div class="card"><h3>Next steps that could help</h3><p class="lead" style="margin:0">Hold-time series features like nQi, more participants, and comparing you with your <b>own</b> past baseline instead of with strangers.</p></div>
+</div>
+<div class="card"><div class="note" style="margin:0">Fingerprint is a university research prototype. It is not a medical device and cannot diagnose Parkinson’s disease. If you notice tremor, slowness or stiffness, see a doctor.</div></div>
+
+<h2 style="margin-top:30px">Sources</h2>
+<div class="card src">
+<a href="https://www.parkinson.org/library/fact-sheets/about-parkinsons">Parkinson’s Foundation, About Parkinson’s</a><br>
+<a href="https://sciencemediacentre.es/en/node/4890">BMJ projection to 2050 (Science Media Centre)</a><br>
+<a href="https://www.parkinsons.org.uk/node/1010086">Parkinson’s UK misdiagnosis poll (incl. Katy Dickinson)</a><br>
+<a href="https://www.aarp.org/health/brain-health/info-2023/black-adults-and-parkinsons.html">AARP, Richard Huckabee’s story</a><br>
+<a href="https://www.parkinson.org/living-with-parkinsons/stories/manon-day">Parkinson’s Foundation, Manon Day’s story</a><br>
+<a href="https://menafn.com/1110947251/Parkinsons-Increasingly-Seen-In-Young-UAE-Patients-How-Symptoms-Differ-Doctors-Explain">Cleveland Clinic Abu Dhabi on young-onset cases</a><br>
+<a href="https://allafrica.com/stories/202604140290.html">Parkinson’s Africa, World Parkinson’s Day 2026</a><br>
+<a href="https://www.nationalgeographic.com/science/article/parkinsons-disease-cause-symptoms-diagnosis">National Geographic, why Parkinson’s is hard to diagnose</a><br>
+<a href="https://link.springer.com/article/10.1038/srep34468">Giancardo et al., Scientific Reports 2016 (nQi)</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6191416">author correction</a><br>
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5955899">Touchscreen typing study, Scientific Reports 2018</a><br>
+<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6597101">Hold-time vs finger-tapping comparison, PLOS ONE 2019</a></div>
+</main>
+<script src="/static/common.js"></script><script>
+/* hero art: keyboard + hold-time wave that starts steady and starts to tremble */
+$("#hk").innerHTML=Array.from({length:22},(_,i)=>`<rect x="${40+i*38}" y="150" width="30" height="30" rx="7" fill="rgba(255,243,176,.08)" stroke="rgba(255,243,176,.25)"/>`).join("");
+$("#hw").setAttribute("points",Array.from({length:180},(_,i)=>{const x=24+i*4.85,k=i/180;return x+","+(95+Math.sin(i*.35)*8*(1-k)+Math.sin(i*1.9)*(2+k*22)*Math.sin(i*.07)).toFixed(1)}).join(" "));
+/* story cards */
+const S=[["Richard Huckabee","Cleveland, USA",9,"Symptoms began around 2004. Nine years of hospitals, ER visits and doctor appointments followed. Then a neurologist reached the diagnosis in about ten minutes. He now urges people to push for answers.","AARP"],
+["Manon Day","Montreal, Canada",10,"First symptoms at 17. With a grandfather who had Parkinson’s she never imagined it could happen to her, and about ten years passed before she was diagnosed.","Parkinson’s Foundation"],
+["Katy Dickinson","United Kingdom",4,"Diagnosed in 2018 at 27 after roughly four years of appointments, often feeling the symptoms were dismissed as being in her own head.","Parkinson’s UK"]];
+function scene(y){const n=10,dots=Array.from({length:n},(_,i)=>`<circle cx="${34+i*32}" cy="78" r="9" fill="${i<y?"#E09F3E":"rgba(255,243,176,.15)"}" ${i<y?'style="filter:drop-shadow(0 0 6px #E09F3E)"':""}/>`).join("");
+ const w=Array.from({length:90},(_,i)=>`${10+i*3.6},${118+Math.sin(i*.9)*(2+i/90*9)}`).join(" ");
+ return `<svg viewBox="0 0 340 150"><text x="14" y="30" style="fill:#FFF3B0">${y} YEARS WAITING</text>${dots}<polyline points="${w}" fill="none" stroke="#6fb3c4" stroke-width="2"/><circle cx="${34+(y-1)*32}" cy="78" r="13" fill="none" stroke="#fff3b0" stroke-dasharray="3 3"/></svg>`}
+$("#st").innerHTML=S.map(([n,w,y,t,s])=>`<div class="card story">${scene(y)}<div class="yrs" data-count="${y}">0</div><small>YEARS TO DIAGNOSIS · ${w.toUpperCase()}</small><h3 style="margin-top:10px">${n}</h3><p class="lead" style="font-size:.88rem;margin:0 0 8px">${t}</p><small>Source: ${s}</small></div>`).join("");
+initNav();
+</script></body></html>
